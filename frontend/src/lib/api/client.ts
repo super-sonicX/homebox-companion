@@ -475,7 +475,9 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
 	assertCurrentScope(scope);
 	if (
 		isUnsafeMethod(options.method) &&
-		/^\/(items|locations|chat\/approve)(?:[/?]|$)/.test(endpoint)
+		/^\/(items|locations|chat\/approve|library-images\/items\/[^/?]+\/details)(?:[/?]|$)/.test(
+			endpoint
+		)
 	) {
 		invalidateInventory();
 	}

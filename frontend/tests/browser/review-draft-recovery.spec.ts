@@ -390,3 +390,44 @@ test('collection switching drops access to the active draft and rejects its late
 	});
 	expect(await readDrafts(page, 'deployment:user:g2')).toEqual([]);
 });
+
+test('AI split gives each result its own description when identifiers change', async ({
+	page,
+	api,
+}) => {
+	const brush = {
+		name: 'Brush',
+		quantity: 1,
+		description: 'Brush, model OLD-123.',
+		model_number: 'OLD-123',
+	};
+	api.on('POST', '/api/tools/vision/detect', () => json({ items: [brush] }));
+	api.on('POST', '/api/tools/vision/correct', () =>
+		json({
+			items: [
+				{
+					...brush,
+					name: 'Corrected brush',
+					description: 'Brush, model NEW-456.',
+					model_number: 'NEW-456',
+				},
+				{ name: 'Stand', quantity: 1, description: 'Stand, model ST-123.', model_number: 'ST-123' },
+			],
+		})
+	);
+	await selectLocation(page);
+	await uploadPhoto(page);
+	await analyzePhotos(page);
+	const model = page.getByLabel('Model Number', { exact: true });
+	const description = page.getByLabel('Description', { exact: true });
+	await model.fill('NEW-456');
+	await expect(description).toHaveValue('Brush, model NEW-456.');
+	await page.getByRole('button', { name: 'AI Correction', exact: true }).click();
+	await page.getByPlaceholder(/The brand is Sony/).fill('Split into brush and stand');
+	await page.getByRole('button', { name: 'Correct with AI', exact: true }).click();
+	await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Corrected brush');
+	await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+	await expect(description).toHaveValue('Stand, model ST-123.');
+	await model.fill('ST-456');
+	await expect(description).toHaveValue('Stand, model ST-456.');
+});
