@@ -1,37 +1,39 @@
 <script lang="ts">
+	import { reprice } from '#lib/utils/purchasePrice';
+	import { fromAction } from 'svelte/attachments';
 	import { onNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount, onDestroy, untrack } from 'svelte';
-	import { ReviewEditor, copyReviewItem } from '$lib/services/reviewEditor.svelte';
-	import { getConfig } from '$lib/api/settings';
-	import { showToast } from '$lib/stores/ui.svelte';
-	import { scanWorkflow } from '$lib/workflows/scan.svelte';
-	import { prepareReviewItem } from '$lib/workflows/prepare-review-item';
-	import { createObjectUrlManager } from '$lib/utils/objectUrl';
-	import { routeGuards } from '$lib/utils/routeGuard';
-	import { getInitPromise } from '$lib/services/bootstrap';
-	import type { DeepReadonly, ReviewItem } from '$lib/types';
-	import Button from '$lib/components/Button.svelte';
-	import StepIndicator from '$lib/components/StepIndicator.svelte';
-	import ThumbnailEditor from '$lib/components/ThumbnailEditor.svelte';
+	import { ReviewEditor, copyReviewItem } from '#lib/services/reviewEditor.svelte';
+	import { getConfig } from '#lib/api/settings';
+	import { showToast } from '#lib/stores/ui.svelte';
+	import { scanWorkflow } from '#lib/workflows/scan.svelte';
+	import { prepareReviewItem } from '#lib/workflows/prepare-review-item';
+	import { createObjectUrlManager } from '#lib/utils/objectUrl';
+	import { routeGuards } from '#lib/utils/routeGuard';
+	import { getInitPromise } from '#lib/services/bootstrap';
+	import type { DeepReadonly, ReviewItem } from '#lib/types';
+	import Button from '#lib/components/Button.svelte';
+	import StepIndicator from '#lib/components/StepIndicator.svelte';
+	import ThumbnailEditor from '#lib/components/ThumbnailEditor.svelte';
 	import {
 		ItemCoreFields,
 		ItemExtendedFields,
 		ItemCustomFields,
 		TagSelector,
 		AssetIdInput,
-	} from '$lib/components/form';
-	import AppContainer from '$lib/components/AppContainer.svelte';
-	import ImagesPanel from '$lib/components/ImagesPanel.svelte';
-	import LibraryImagePicker from '$lib/components/LibraryImagePicker.svelte';
-	import { libraryImages, type LibraryImageResult } from '$lib/api/libraryImages';
-	import AiCorrectionPanel from '$lib/components/AiCorrectionPanel.svelte';
-	import BackLink from '$lib/components/BackLink.svelte';
-	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
-	import DuplicateWarningIcon from '$lib/components/DuplicateWarningIcon.svelte';
-	import InfoTooltip from '$lib/components/InfoTooltip.svelte';
-	import { workflowLogger as log } from '$lib/utils/logger';
-	import { longpress } from '$lib/actions/longpress';
+	} from '#lib/components/form';
+	import AppContainer from '#lib/components/AppContainer.svelte';
+	import ImagesPanel from '#lib/components/ImagesPanel.svelte';
+	import LibraryImagePicker from '#lib/components/LibraryImagePicker.svelte';
+	import { libraryImages, type LibraryImageResult } from '#lib/api/libraryImages';
+	import AiCorrectionPanel from '#lib/components/AiCorrectionPanel.svelte';
+	import BackLink from '#lib/components/BackLink.svelte';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import DuplicateWarningIcon from '#lib/components/DuplicateWarningIcon.svelte';
+	import InfoTooltip from '#lib/components/InfoTooltip.svelte';
+	import { workflowLogger as log } from '#lib/utils/logger';
+	import { longpress } from '#lib/actions/longpress';
 	import SquarePen from '@lucide/svelte/icons/square-pen';
 	import ImageIcon from '@lucide/svelte/icons/image';
 	import ChevronsRight from '@lucide/svelte/icons/chevrons-right';
@@ -64,7 +66,6 @@
 	const detectedItems = $derived(workflow.state.detectedItems);
 	const currentIndex = $derived(workflow.state.currentReviewIndex);
 	const currentItem = $derived(workflow.currentItem);
-	const images = $derived(workflow.state.images);
 
 	// Local UI state
 	const editedItem = $derived(workflow.activeReviewDraft);
@@ -77,7 +78,10 @@
 	const editor = new ReviewEditor();
 	let isAdvancing = $state(false);
 	let importingLibraryImage = $state(false);
-	const isProcessing = $derived(editor.isProcessing || isAdvancing || importingLibraryImage);
+	let importing = $state(false);
+	const isProcessing = $derived(
+		editor.isProcessing || isAdvancing || importing || importingLibraryImage
+	);
 	const allImages = $derived([
 		...(editedItem?.originalFile ? [editedItem.originalFile] : []),
 		...(editedItem?.additionalImages ?? []),
@@ -272,13 +276,21 @@
 	async function handleAiCorrection(correctionPrompt: string) {
 		if (!editedItem) return;
 		const reviewedItemId = currentItem?.reviewId;
+		const sources = [...allImages];
 		const corrected = await editor.correct(
 			editedItem,
-			images[editedItem.sourceImageIndex]?.file,
+			editedItem.originalFile,
 			correctionPrompt,
-			() => workflow.currentItem?.reviewId === reviewedItemId,
-			(updates) => {
-				workflow.updateReviewDraft(updates, reviewedItemId);
+			() =>
+				workflow.currentItem?.reviewId === reviewedItemId &&
+				sources.length === allImages.length &&
+				sources.every((file, i) => allImages[i] === file),
+			(updates, siblings) => {
+				if (workflow.isEditingFailedItem && siblings.length)
+					throw new Error(
+						'A failed submission can only be corrected to one item. Please request a single item.'
+					);
+				workflow.applyCorrection(updates, siblings, reviewedItemId);
 			},
 			() => editedItem?.tag_ids
 		);
@@ -296,7 +308,7 @@
 	async function addLibraryImage(image: LibraryImageResult, makePrimary: boolean): Promise<void> {
 		const reviewId = currentItem?.reviewId;
 		if (!editedItem || !reviewId) throw new Error('No item is being reviewed.');
-		if (importingLibraryImage) throw new Error('Another image is being imported.');
+		if (isProcessing) throw new Error('Another operation is in progress.');
 		if (allImages.length >= maxImages)
 			throw new Error('Maximum number of attached photos reached.');
 
@@ -356,7 +368,7 @@
 	function handleThumbnailSave(
 		dataUrl: string,
 		sourceImageIndex: number,
-		transform: import('$lib/types').ThumbnailTransform
+		transform: import('#lib/types').ThumbnailTransform
 	) {
 		if (!editedItem) return;
 
@@ -404,9 +416,9 @@
 	{#if !workflow.isEditingFailedItem}
 		<p class="mb-4 text-caption text-neutral-400" role="status" aria-live="polite">
 			{workflow.saveState === 'saving'
-				? 'Saving…'
+				? 'Saving draft…'
 				: workflow.saveState === 'saved'
-					? 'Saved'
+					? 'Draft saved'
 					: 'Unable to save. Keep this page open and retry.'}
 		</p>
 		{#if workflow.saveState === 'error'}
@@ -422,7 +434,7 @@
 	/>
 
 	{#if editedItem}
-		{@const thumbnail = displayThumbnail}
+		{const thumbnail = $derived(displayThumbnail)}
 
 		<div
 			class="mb-4 overflow-hidden rounded-2xl border border-neutral-700 bg-neutral-900 shadow-md"
@@ -430,11 +442,11 @@
 			<!-- Thumbnail section -->
 			{#if thumbnail}
 				<div class="group relative aspect-video bg-neutral-800">
-					<img src={thumbnail} alt={editedItem.name} class="object-contain size-full" />
+					<img src={thumbnail} alt={editedItem.name} class="size-full object-contain" />
 					<!-- Edit overlay - always visible on mobile, hover on desktop -->
 					<button
 						type="button"
-						class="absolute bottom-3 right-3 flex min-h-touch items-center gap-2 rounded-lg bg-neutral-950/70 px-3 py-2.5 text-body-sm text-neutral-100 transition-all hover:bg-neutral-950/90 focus:outline-hidden focus:ring-2 focus:ring-neutral-100/50 md:[@media(hover:hover)]:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
+						class="absolute right-3 bottom-3 flex min-h-touch items-center gap-2 rounded-lg bg-neutral-950/70 px-3 py-2.5 text-body-sm text-neutral-100 transition-all hover:bg-neutral-950/90 focus:ring-2 focus:ring-neutral-100/50 focus:outline-hidden focus-visible:opacity-100 md:group-hover:opacity-100 md:[@media(hover:hover)]:opacity-0"
 						onclick={openThumbnailEditor}
 						aria-label="Edit thumbnail image"
 					>
@@ -443,7 +455,7 @@
 					</button>
 					{#if editedItem.customThumbnail}
 						<span
-							class="absolute left-3 top-3 rounded bg-primary-600/90 px-2 py-1 text-caption font-medium text-neutral-100"
+							class="absolute top-3 left-3 rounded bg-primary-600/90 px-2 py-1 text-caption font-medium text-neutral-100"
 						>
 							Custom
 						</span>
@@ -482,7 +494,12 @@
 				<ItemCoreFields
 					bind:name={() => editedItem!.name, (name) => workflow.updateReviewDraft({ name })}
 					bind:quantity={
-						() => editedItem!.quantity, (quantity) => workflow.updateReviewDraft({ quantity })
+						() => editedItem!.quantity,
+						(quantity) =>
+							workflow.updateReviewDraft({
+								quantity,
+								purchase_price: reprice(editedItem!.purchase_price, editedItem!.quantity, quantity),
+							})
 					}
 					bind:description={
 						() => editedItem!.description,
@@ -502,32 +519,35 @@
 				<TagSelector selectedIds={[...(editedItem.tag_ids ?? [])]} onToggle={toggleTag} />
 
 				<!-- Extended fields panel -->
-				<ItemExtendedFields
-					bind:manufacturer={
-						() => editedItem!.manufacturer,
-						(manufacturer) => workflow.updateReviewDraft({ manufacturer })
-					}
-					bind:modelNumber={
-						() => editedItem!.model_number,
-						(model_number) => workflow.updateReviewDraft({ model_number })
-					}
-					bind:serialNumber={
-						() => editedItem!.serial_number,
-						(serial_number) => workflow.updateReviewDraft({ serial_number })
-					}
-					bind:purchasePrice={
-						() => editedItem!.purchase_price,
-						(purchase_price) => workflow.updateReviewDraft({ purchase_price })
-					}
-					bind:purchaseFrom={
-						() => editedItem!.purchase_from,
-						(purchase_from) => workflow.updateReviewDraft({ purchase_from })
-					}
-					bind:notes={() => editedItem!.notes, (notes) => workflow.updateReviewDraft({ notes })}
-					expanded={showExtendedFields}
-					onToggle={toggleExtendedFields}
-					idPrefix="review"
-				/>
+				{#key currentItem?.reviewId}
+					<ItemExtendedFields
+						quantity={editedItem.quantity}
+						bind:manufacturer={
+							() => editedItem!.manufacturer,
+							(manufacturer) => workflow.updateReviewDraft({ manufacturer })
+						}
+						bind:modelNumber={
+							() => editedItem!.model_number,
+							(model_number) => workflow.updateReviewDraft({ model_number })
+						}
+						bind:serialNumber={
+							() => editedItem!.serial_number,
+							(serial_number) => workflow.updateReviewDraft({ serial_number })
+						}
+						bind:purchasePrice={
+							() => editedItem!.purchase_price,
+							(purchase_price) => workflow.updateReviewDraft({ purchase_price })
+						}
+						bind:purchaseFrom={
+							() => editedItem!.purchase_from,
+							(purchase_from) => workflow.updateReviewDraft({ purchase_from })
+						}
+						bind:notes={() => editedItem!.notes, (notes) => workflow.updateReviewDraft({ notes })}
+						expanded={showExtendedFields}
+						onToggle={toggleExtendedFields}
+						idPrefix="review"
+					/>
+				{/key}
 
 				<!-- Custom fields panel (only when custom fields are configured) -->
 				{#if editedItem.custom_fields && Object.keys(editedItem.custom_fields).length > 0}
@@ -548,37 +568,46 @@
 						<button
 							type="button"
 							role="tab"
+							disabled={isProcessing}
 							aria-selected={imageTab === 'photos'}
 							class="rounded-lg px-3 py-2 text-body-sm {imageTab === 'photos'
 								? 'bg-primary-600 text-neutral-100'
 								: 'bg-neutral-800 text-neutral-300'}"
-							onclick={() => (imageTab = 'photos')}>Your Photos ({allImages.length})</button
+							onclick={() => (imageTab = 'photos')}
 						>
+							Your Photos ({allImages.length})
+						</button>
 						<button
 							type="button"
 							role="tab"
+							disabled={isProcessing}
 							aria-selected={imageTab === 'library'}
 							class="rounded-lg px-3 py-2 text-body-sm {imageTab === 'library'
 								? 'bg-primary-600 text-neutral-100'
 								: 'bg-neutral-800 text-neutral-300'}"
-							onclick={() => (imageTab = 'library')}>Library Images</button
+							onclick={() => (imageTab = 'library')}
 						>
+							Library Images
+						</button>
 					</div>
 					{#if imageTab === 'photos'}
 						<!-- Images panel -->
-						<ImagesPanel
-							bind:images={() => allImages, setReviewImages}
-							customThumbnail={editedItem.customThumbnail}
-							onCustomThumbnailClear={() => {
-								if (editedItem) {
-									workflow.updateReviewDraft({ customThumbnail: undefined });
-								}
-							}}
-							expanded={showImagesPanel}
-							onToggle={toggleImagesPanel}
-							{maxFileSizeMb}
-							{maxImages}
-						/>
+						{#key currentItem?.reviewId}
+							<ImagesPanel
+								bind:importing
+								bind:images={() => allImages, setReviewImages}
+								customThumbnail={editedItem.customThumbnail}
+								onCustomThumbnailClear={() => {
+									if (editedItem) {
+										workflow.updateReviewDraft({ customThumbnail: undefined });
+									}
+								}}
+								expanded={showImagesPanel}
+								onToggle={toggleImagesPanel}
+								{maxFileSizeMb}
+								{maxImages}
+							/>
+						{/key}
 					{:else if editedItem}
 						{#key currentItem?.reviewId}
 							<LibraryImagePicker
@@ -594,7 +623,8 @@
 				<!-- AI Correction panel -->
 				<AiCorrectionPanel
 					expanded={showAiCorrection}
-					loading={isProcessing}
+					loading={editor.isProcessing}
+					disabled={importing || importingLibraryImage || isAdvancing}
 					onToggle={toggleAiCorrection}
 					onCorrect={handleAiCorrection}
 				/>
@@ -620,7 +650,7 @@
 <!-- Sticky action footer -->
 {#if editedItem}
 	<div
-		class="bottom-nav-offset fixed z-40 border-t border-neutral-700 bg-neutral-900/95 backdrop-blur-lg inset-x-0"
+		class="fixed inset-x-0 bottom-nav-offset z-40 border-t border-neutral-700 bg-neutral-900/95 backdrop-blur-lg"
 	>
 		<AppContainer>
 			<!-- Item counter in footer for mobile - positioned above bottom nav -->
@@ -641,10 +671,10 @@
 				{/if}
 				<div
 					class="flex flex-1 items-center gap-1"
-					use:longpress={{
+					{@attach fromAction(longpress, () => ({
 						onLongPress: handleLongPressConfirm,
 						disabled: isProcessing || workflow.isEditingFailedItem,
-					}}
+					}))}
 				>
 					<Button variant="primary" full onclick={confirmItem} disabled={isProcessing}>
 						<Check size={20} strokeWidth={2} />

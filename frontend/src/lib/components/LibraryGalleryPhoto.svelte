@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { ImageIcon } from '@lucide/svelte';
-	import { libraryImages } from '$lib/api/libraryImages';
+	import { libraryImages } from '#lib/api/libraryImages';
 
 	interface Props {
 		itemId: string;

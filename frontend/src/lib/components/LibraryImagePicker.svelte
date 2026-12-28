@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Search, LoaderCircle, Images, ExternalLink, KeyRound, ArrowLeft } from '@lucide/svelte';
-	import { libraryImages, type LibraryImageResult } from '$lib/api/libraryImages';
+	import { libraryImages, type LibraryImageResult } from '#lib/api/libraryImages';
 
 	interface Props {
 		name: string;
@@ -163,16 +163,20 @@
 				? 'bg-primary-600 text-neutral-100'
 				: 'bg-neutral-800 text-neutral-300'}"
 			disabled={searching || savingKey || loadingProductId !== null}
-			onclick={() => changeProvider('serpapi')}>Google Images Lite</button
+			onclick={() => changeProvider('serpapi')}
 		>
+			Google Images Lite
+		</button>
 		<button
 			type="button"
 			class="rounded-lg p-2 text-body-sm {provider === 'ebay'
 				? 'bg-primary-600 text-neutral-100'
 				: 'bg-neutral-800 text-neutral-300'}"
 			disabled={searching || savingKey || loadingProductId !== null}
-			onclick={() => changeProvider('ebay')}>eBay Search</button
+			onclick={() => changeProvider('ebay')}
 		>
+			eBay Search
+		</button>
 	</div>
 	<p class="text-caption text-neutral-500">
 		Both searches use SerpApi. eBay Search shows the main picture of each matching UK listing.
@@ -188,8 +192,10 @@
 				class="inline-flex items-center gap-1 text-caption text-primary-400 underline"
 				href="https://serpapi.com/"
 				target="_blank"
-				rel="noopener noreferrer">SerpApi account <ExternalLink size={14} /></a
+				rel="noopener noreferrer"
 			>
+				SerpApi account <ExternalLink size={14} />
+			</a>
 			{#if showKeyInput}
 				<div class="flex gap-2">
 					<input
@@ -211,9 +217,11 @@
 			{:else}
 				<button
 					type="button"
-					class="inline-flex items-center gap-1 text-primary-400 text-body-sm"
-					onclick={() => (showKeyInput = true)}><KeyRound size={16} /> Configure SerpApi</button
+					class="inline-flex items-center gap-1 text-body-sm text-primary-400"
+					onclick={() => (showKeyInput = true)}
 				>
+					<KeyRound size={16} /> Configure SerpApi
+				</button>
 			{/if}
 		</div>
 	{:else if provider !== null}
@@ -280,9 +288,11 @@
 			<div class="space-y-1">
 				<button
 					type="button"
-					class="inline-flex items-center gap-1 text-primary-400 text-body-sm"
-					onclick={backToListings}><ArrowLeft size={16} /> Back to eBay listings</button
+					class="inline-flex items-center gap-1 text-body-sm text-primary-400"
+					onclick={backToListings}
 				>
+					<ArrowLeft size={16} /> Back to eBay listings
+				</button>
 				<p class="text-caption text-neutral-300">{galleryTitle}</p>
 				<p class="text-caption text-neutral-500">
 					All photos from one listing. Select any photograph below.
@@ -319,14 +329,15 @@
 							<button
 								type="button"
 								onclick={() => window.open(item.source_url, '_blank', 'noopener,noreferrer')}
-								class="flex items-center gap-1 text-primary-400 text-caption"
-								>View source <ExternalLink size={12} /></button
+								class="flex items-center gap-1 text-caption text-primary-400"
 							>
+								View source <ExternalLink size={12} />
+							</button>
 						{/if}
 						{#if provider === 'ebay' && item.product_id && !showingListingPhotos}
 							<button
 								type="button"
-								class="flex items-center gap-1 text-primary-400 text-caption"
+								class="flex items-center gap-1 text-caption text-primary-400"
 								disabled={loadingProductId !== null || selectedBusy !== null}
 								onclick={() => openListingPhotos(item)}
 							>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { ImageIcon } from '@lucide/svelte';
-	import type { LibraryItemSummary } from '$lib/api/libraryImages';
+	import type { LibraryItemSummary } from '#lib/api/libraryImages';
 
 	interface Props {
 		item: LibraryItemSummary;
@@ -49,7 +49,7 @@
 	class="flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-800 {sizeClass}"
 >
 	{#if url}
-		<img src={url} alt="" class="object-contain size-full" loading="lazy" />
+		<img src={url} alt="" class="size-full object-contain" loading="lazy" />
 	{:else}
 		<ImageIcon
 			size={size === 'standard' ? 18 : size === 'medium' ? 28 : 36}

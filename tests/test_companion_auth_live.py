@@ -266,3 +266,50 @@ def test_fresh_process_selects_configured_auth_before_imports(
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait(timeout=15)
+
+
+@pytest.mark.asyncio
+async def test_library_sort_and_recursive_totals_share_the_same_inventory(
+    companion_client: tuple[httpx.AsyncClient, dict[str, str]],
+) -> None:
+    """The fork's paged sort and upstream's recursive totals use the same list_items client."""
+    client, headers = companion_client
+
+    async def post(path: str, data: dict) -> dict:
+        response = await client.post(path, json=data, headers=headers)
+        response.raise_for_status()
+        return response.json()
+
+    root = await post("/api/locations", {"name": "Storage box"})
+    child = await post("/api/locations", {"name": "Tray", "parent_id": root["id"]})
+    names = ["Relay C", "Relay A", "Relay B"]
+    for quantity, name in enumerate(names, start=1):
+        item = {"name": name, "location_id": child["id"], "quantity": quantity}
+        assert len((await post("/api/items", {"items": [item]}))["created"]) == 1
+
+    for sort, expected in (
+        ("newest", names[::-1]),
+        ("oldest", names),
+        ("name_asc", sorted(names)),
+        ("name_desc", sorted(names, reverse=True)),
+    ):
+        seen = []
+        for page in (1, 2):
+            response = await client.get(
+                "/api/library-images/items",
+                params={"q": "Relay", "sort": sort, "page_size": 2, "page": page},
+                headers=headers,
+            )
+            response.raise_for_status()
+            result = response.json()
+            assert result["has_more"] is (page == 1)
+            seen.extend(row["name"] for row in result["items"])
+        assert seen == expected
+
+    tree = await client.get("/api/locations/tree?include_item_totals=true", headers=headers)
+    tree.raise_for_status()
+    box = next(node for node in tree.json() if node["id"] == root["id"])
+    tray = next(node for node in box["children"] if node["id"] == child["id"])
+    for node in (box, tray):
+        assert node["totalItemCount"] == 3
+        assert node["totalItemQuantity"] == 6

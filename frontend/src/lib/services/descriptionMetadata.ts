@@ -1,5 +1,5 @@
 /** Keep search descriptions aligned with metadata edits in the review form. */
-import type { DescriptionSource, ReviewItem } from '$lib/types';
+import type { DescriptionSource, ReviewItem } from '#lib/types';
 
 const METADATA_LABELS = {
 	manufacturer: 'Manufacturer',

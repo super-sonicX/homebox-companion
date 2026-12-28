@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures/test';
 import { json } from './fixtures/api';
+import { location } from './fixtures/data';
 
 function detail() {
 	return {
@@ -291,4 +292,32 @@ test('Camera/uploads and catalogue searches remain optional; selected files atta
 	await page.getByRole('button', { name: 'Find additional library images' }).click();
 	const providers = page.getByRole('group', { name: 'Image search provider' });
 	await expect(providers.getByRole('button')).toHaveCount(2);
+});
+
+test('Library quantity edits refresh recursive totals on return to Scan', async ({ page, api }) => {
+	const state = setupWorkspace(api);
+	api.on('GET', '/api/locations/tree', (request) =>
+		json([
+			request.url().includes('include_item_totals')
+				? { ...location(), totalItemCount: 1, totalItemQuantity: state.get().quantity }
+				: location(),
+		])
+	);
+	api.on('PUT', '/api/library-images/items/item-1/details', (request) => {
+		state.set({ ...state.get(), quantity: request.postDataJSON().quantity });
+		return json(state.get());
+	});
+	await page.goto('/location');
+	await page.getByRole('button', { name: 'Calculate recursive totals' }).click();
+	await expect(page.getByText('1 item · 2 units')).toBeVisible();
+	await page.getByRole('link', { name: 'Library', exact: true }).click();
+	await page.locator('[data-library-item="item-1"]').click();
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+	await page.getByRole('spinbutton', { name: 'Quantity' }).fill('4');
+	await page.locator('[data-save-item]').click();
+	await expect(page.locator('[data-item-edit]')).toHaveCount(0);
+	await page.getByRole('link', { name: 'Scan', exact: true }).click();
+	// A successful edit clears the snapshot. Recursive totals must be requested again.
+	await page.getByRole('button', { name: 'Calculate recursive totals' }).click();
+	await expect(page.getByText('1 item · 4 units')).toBeVisible();
 });
