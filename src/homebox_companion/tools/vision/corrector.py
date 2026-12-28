@@ -31,6 +31,7 @@ async def correct_item(
     field_preferences: dict[str, str] | None = None,
     output_language: str | None = None,
     custom_fields: list[CustomFieldDefinition] | None = None,
+    additional_image_uris: list[str] | None = None,
 ) -> list[DetectedItem]:
     """Correct or split an item based on user feedback.
 
@@ -108,7 +109,7 @@ async def correct_item(
     parsed_content = await vision_completion(
         system_prompt=system_prompt,
         user_prompt=user_prompt,
-        image_data_uris=[image_data_uri],
+        image_data_uris=[image_data_uri, *(additional_image_uris or [])],
         expected_keys=["items"],
         response_model=response_model,
     )

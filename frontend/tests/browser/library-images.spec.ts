@@ -340,6 +340,8 @@ test('Review blocks advancing during catalogue import and resets the picker for 
 	await page.getByRole('button', { name: 'Add to gallery' }).click();
 	await expect(page.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
 	await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeDisabled();
+	await expect(page.getByRole('tab', { name: 'Your Photos (1)' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'AI Correction', exact: true })).toBeDisabled();
 	gate.release();
 	await expect(page.getByRole('tab', { name: 'Your Photos (2)' })).toBeVisible();
 	await page.getByRole('button', { name: 'Confirm', exact: true }).click();

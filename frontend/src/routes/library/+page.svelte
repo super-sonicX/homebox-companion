@@ -12,18 +12,18 @@
 		LayoutGrid,
 		ArrowDownUp,
 	} from '@lucide/svelte';
-	import { authStore } from '$lib/stores/auth.svelte';
-	import { collectionStore } from '$lib/stores/collection.svelte';
-	import { getInitPromise } from '$lib/services/bootstrap';
-	import { items, type BlobUrlResult } from '$lib/api/items';
+	import { authStore } from '#lib/stores/auth.svelte';
+	import { collectionStore } from '#lib/stores/collection.svelte';
+	import { getInitPromise } from '#lib/services/bootstrap';
+	import { items, type BlobUrlResult } from '#lib/api/items';
 	import {
 		libraryImages,
 		type LibraryItemDetail,
 		type LibraryItemSummary,
 		type LibrarySort,
-	} from '$lib/api/libraryImages';
-	import LibraryItemWorkspace from '$lib/components/LibraryItemWorkspace.svelte';
-	import LibraryItemThumbnail from '$lib/components/LibraryItemThumbnail.svelte';
+	} from '#lib/api/libraryImages';
+	import LibraryItemWorkspace from '#lib/components/LibraryItemWorkspace.svelte';
+	import LibraryItemThumbnail from '#lib/components/LibraryItemThumbnail.svelte';
 
 	type LibraryView = 'compact' | 'standard' | 'medium' | 'large';
 
@@ -365,7 +365,7 @@
 	{#if selected}
 		<button
 			type="button"
-			class="flex items-center gap-1 text-primary-400 text-body-sm"
+			class="flex items-center gap-1 text-body-sm text-primary-400"
 			onclick={backToLibrary}
 		>
 			<ArrowLeft size={16} /> Back to item search
@@ -469,7 +469,7 @@
 							? 'flex min-w-0 flex-col gap-2 rounded-xl border border-neutral-700 bg-neutral-900 p-3 text-left text-neutral-200 hover:border-primary-500'
 							: viewMode === 'compact'
 								? 'flex w-full items-center justify-between gap-2 rounded-lg border border-neutral-700 bg-neutral-900 p-2 text-left text-neutral-200 hover:border-primary-500'
-								: 'flex w-full min-h-16 items-center gap-3 rounded-xl border border-neutral-700 bg-neutral-900 p-2 text-left text-neutral-200 hover:border-primary-500'}
+								: 'flex min-h-16 w-full items-center gap-3 rounded-xl border border-neutral-700 bg-neutral-900 p-2 text-left text-neutral-200 hover:border-primary-500'}
 						onclick={() => choose(item)}
 					>
 						{#if viewMode !== 'compact'}
@@ -488,8 +488,8 @@
 							<span
 								data-library-item-title
 								class={isTiles
-									? 'block line-clamp-2 font-medium text-[calc(1em-2pt)]'
-									: 'block truncate font-medium text-[calc(1em-2pt)]'}
+									? 'line-clamp-2 block text-[calc(1em-2pt)] font-medium'
+									: 'block truncate text-[calc(1em-2pt)] font-medium'}
 							>
 								{item.name}
 							</span>

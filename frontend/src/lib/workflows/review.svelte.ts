@@ -7,11 +7,11 @@
  * - Item confirmation and confirmation list management
  * - Editing confirmed items
  */
-import { createUuidV4 } from '$lib/utils/uuid';
+import { createUuidV4 } from '#lib/utils/uuid';
 
-import type { ReviewItem, ConfirmedItem } from '$lib/types';
-import { copyReviewItem } from '$lib/services/reviewEditor.svelte';
-import { reconcileDescriptionMetadata } from '$lib/services/descriptionMetadata';
+import type { ReviewItem, ConfirmedItem } from '#lib/types';
+import { copyReviewItem } from '#lib/services/reviewEditor.svelte';
+import { reconcileDescriptionMetadata } from '#lib/services/descriptionMetadata';
 
 // =============================================================================
 // REVIEW SERVICE CLASS
@@ -51,6 +51,22 @@ export class ReviewService {
 		return true;
 	}
 
+	insertCorrections(siblings: Partial<ReviewItem>[]): void {
+		const draft = this.activeDraft;
+		if (!draft || !siblings.length) return;
+		const rows = siblings.map((fields) =>
+			copyReviewItem({
+				...draft,
+				...fields,
+				// A sibling shares the source photos, not the first result's metadata.
+				custom_fields: fields.custom_fields ?? null,
+				reviewId: createUuidV4(),
+				asset_id: null,
+				duplicate_match: null,
+			})
+		);
+		this._detectedItems.splice(this._currentReviewIndex + 1, 0, ...rows);
+	}
 	restoreDraft(draft: ReviewItem | undefined): void {
 		this._activeDraft =
 			draft?.reviewId && draft.reviewId === this.currentItem?.reviewId ? draft : null;

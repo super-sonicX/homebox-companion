@@ -16,15 +16,15 @@
 		X,
 		CheckCircle2,
 	} from '@lucide/svelte';
-	import { items } from '$lib/api/items';
+	import { items } from '#lib/api/items';
 	import {
 		libraryImages,
 		type LibraryPhoto,
 		type LibraryImageResult,
 		type LibraryItemDetail,
 		type LibraryItemEdits,
-	} from '$lib/api/libraryImages';
-	import { showToast } from '$lib/stores/ui.svelte';
+	} from '#lib/api/libraryImages';
+	import { showToast } from '#lib/stores/ui.svelte';
 	import LibraryGalleryPhoto from './LibraryGalleryPhoto.svelte';
 	import LibraryImagePicker from './LibraryImagePicker.svelte';
 
@@ -324,59 +324,59 @@
 				}}
 			>
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-					<label class="block text-body-sm text-neutral-300"
-						>Item title *
-						<input class="input mt-1 w-full" required maxlength="255" bind:value={draft.name} />
+					<label class="block text-body-sm text-neutral-300">
+						Item title *
+						<input class="mt-1 input w-full" required maxlength="255" bind:value={draft.name} />
 					</label>
-					<label class="block text-body-sm text-neutral-300"
-						>Quantity
+					<label class="block text-body-sm text-neutral-300">
+						Quantity
 						<input
 							type="number"
 							min="0"
 							step="any"
-							class="input mt-1 w-full"
+							class="mt-1 input w-full"
 							required
 							bind:value={draft.quantity}
 						/>
 					</label>
-					<label class="block text-body-sm text-neutral-300"
-						>Manufacturer
-						<input class="input mt-1 w-full" maxlength="255" bind:value={draft.manufacturer} />
+					<label class="block text-body-sm text-neutral-300">
+						Manufacturer
+						<input class="mt-1 input w-full" maxlength="255" bind:value={draft.manufacturer} />
 					</label>
-					<label class="block text-body-sm text-neutral-300"
-						>Model / product number
-						<input class="input mt-1 w-full" maxlength="255" bind:value={draft.model_number} />
+					<label class="block text-body-sm text-neutral-300">
+						Model / product number
+						<input class="mt-1 input w-full" maxlength="255" bind:value={draft.model_number} />
 					</label>
-					<label class="block text-body-sm text-neutral-300"
-						>Serial number
-						<input class="input mt-1 w-full" maxlength="255" bind:value={draft.serial_number} />
+					<label class="block text-body-sm text-neutral-300">
+						Serial number
+						<input class="mt-1 input w-full" maxlength="255" bind:value={draft.serial_number} />
 					</label>
-					<label class="block text-body-sm text-neutral-300"
-						>Purchased from
-						<input class="input mt-1 w-full" maxlength="255" bind:value={draft.purchase_from} />
+					<label class="block text-body-sm text-neutral-300">
+						Purchased from
+						<input class="mt-1 input w-full" maxlength="255" bind:value={draft.purchase_from} />
 					</label>
-					<label class="block text-body-sm text-neutral-300"
-						>Purchase price
+					<label class="block text-body-sm text-neutral-300">
+						Purchase price
 						<input
 							type="text"
 							inputmode="decimal"
-							class="input mt-1 w-full"
+							class="mt-1 input w-full"
 							placeholder="Not recorded"
 							bind:value={priceText}
 						/>
 					</label>
 				</div>
-				<label class="block text-body-sm text-neutral-300"
-					>Description
+				<label class="block text-body-sm text-neutral-300">
+					Description
 					<textarea
-						class="input mt-1 w-full"
+						class="mt-1 input w-full"
 						rows="3"
 						maxlength="1000"
 						bind:value={draft.description}></textarea>
 				</label>
-				<label class="block text-body-sm text-neutral-300"
-					>Notes
-					<textarea class="input mt-1 w-full" rows="3" maxlength="10000" bind:value={draft.notes}
+				<label class="block text-body-sm text-neutral-300">
+					Notes
+					<textarea class="mt-1 input w-full" rows="3" maxlength="10000" bind:value={draft.notes}
 					></textarea>
 				</label>
 				<p class="text-caption text-neutral-500">
@@ -395,8 +395,10 @@
 						type="button"
 						class="rounded-lg border border-neutral-600 px-4 py-2 text-body-sm text-neutral-300"
 						disabled={!!busy}
-						onclick={() => (editing = false)}>Cancel</button
+						onclick={() => (editing = false)}
 					>
+						Cancel
+					</button>
 				</div>
 			</form>
 		{:else if detailsOpen}
@@ -490,14 +492,18 @@
 					type="button"
 					class="flex items-center gap-1 rounded-lg border border-neutral-600 p-2 text-caption text-neutral-200"
 					disabled={!!busy}
-					onclick={() => uploadInput?.click()}><Upload size={15} /> Upload</button
+					onclick={() => uploadInput?.click()}
 				>
+					<Upload size={15} /> Upload
+				</button>
 				<button
 					type="button"
 					class="flex items-center gap-1 rounded-lg border border-neutral-600 p-2 text-caption text-neutral-200"
 					disabled={!!busy}
-					onclick={() => cameraInput?.click()}><Camera size={15} /> Camera</button
+					onclick={() => cameraInput?.click()}
 				>
+					<Camera size={15} /> Camera
+				</button>
 				<input
 					class="hidden"
 					type="file"
@@ -541,9 +547,9 @@
 					>
 						<LibraryGalleryPhoto itemId={item.id} photoId={photo.id} title={photo.title} />
 						<div class="flex items-center justify-between gap-1">
-							<span class="truncate text-caption text-neutral-300"
-								>{photo.title || 'Photo ' + (index + 1)}</span
-							>
+							<span class="truncate text-caption text-neutral-300">
+								{photo.title || 'Photo ' + (index + 1)}
+							</span>
 							{#if isPrimary(photo)}
 								<span class="text-caption text-primary-400">Primary</span>
 							{/if}
@@ -554,40 +560,50 @@
 								title="View full photo"
 								aria-label={'View full photo ' + (index + 1)}
 								class="rounded-md bg-neutral-800 p-2 text-neutral-300"
-								onclick={() => viewFullPhoto(photo)}><Expand size={15} /></button
+								onclick={() => viewFullPhoto(photo)}
 							>
+								<Expand size={15} />
+							</button>
 							<button
 								type="button"
 								title="Move earlier"
 								aria-label={'Move photo ' + (index + 1) + ' earlier'}
 								class="rounded-md bg-neutral-800 p-2 text-neutral-300"
 								disabled={!!busy || index === 0}
-								onclick={() => movePhoto(photo.id, -1)}><ArrowLeft size={15} /></button
+								onclick={() => movePhoto(photo.id, -1)}
 							>
+								<ArrowLeft size={15} />
+							</button>
 							<button
 								type="button"
 								title="Move later"
 								aria-label={'Move photo ' + (index + 1) + ' later'}
 								class="rounded-md bg-neutral-800 p-2 text-neutral-300"
 								disabled={!!busy || index === photos.length - 1}
-								onclick={() => movePhoto(photo.id, 1)}><ArrowRight size={15} /></button
+								onclick={() => movePhoto(photo.id, 1)}
 							>
+								<ArrowRight size={15} />
+							</button>
 							<button
 								type="button"
 								title="Make primary"
 								aria-label={'Make photo ' + (index + 1) + ' primary'}
 								class="rounded-md bg-neutral-800 p-2 text-primary-400"
 								disabled={!!busy || isPrimary(photo)}
-								onclick={() => makePrimary(photo)}><Star size={15} /></button
+								onclick={() => makePrimary(photo)}
 							>
+								<Star size={15} />
+							</button>
 							<button
 								type="button"
 								title="Delete photo"
 								aria-label={'Delete photo ' + (index + 1)}
 								class="rounded-md bg-neutral-800 p-2 text-error-300"
 								disabled={!!busy}
-								onclick={() => deletePhoto(photo)}><Trash2 size={15} /></button
+								onclick={() => deletePhoto(photo)}
 							>
+								<Trash2 size={15} />
+							</button>
 						</div>
 					</div>
 				{/each}
@@ -606,9 +622,11 @@
 				<p class="text-body-sm text-neutral-200">Full photograph</p>
 				<button
 					type="button"
-					class="flex items-center gap-1 text-primary-400 text-caption"
-					onclick={closeFullPreview}><X size={15} /> Close</button
+					class="flex items-center gap-1 text-caption text-primary-400"
+					onclick={closeFullPreview}
 				>
+					<X size={15} /> Close
+				</button>
 			</div>
 			{#if previewUrl}
 				<img
